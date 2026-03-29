@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 
 const { app } = require('../src/app');
-const searchSerpDev = require('../src/searchService');
+const searchSerpDev = require('../src/searchSerpDev');
 
 test('POST /search returns 400 when query is missing', async () => {
   const response = await request(app)
