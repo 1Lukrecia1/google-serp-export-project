@@ -30,7 +30,6 @@ async function fetchGoogleResultsViaSerpDev(query) {
   }
 
   const data = await response.json();
-  console.log(data)
   return normalizeResults(data ,query.trim());
 }
 

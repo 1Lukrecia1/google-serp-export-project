@@ -1,12 +1,9 @@
-version: "3.9"
-
 services:
   app:
     build: .
     container_name: google-serp-test
     ports:
       - "3000:3000"
-    environment:
-      PORT: 3000
-      SERPER_API_KEY: ${SERPER_API_KEY}
+    env_file:
+      - .env
     restart: unless-stopped

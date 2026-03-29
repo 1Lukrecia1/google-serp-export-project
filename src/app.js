@@ -1,3 +1,6 @@
+const dotenv = require('dotenv');
+dotenv.config();
+
 const express = require('express');
 const path = require('path');
 
@@ -14,7 +17,7 @@ app.post('/search', async (req, res) => {
       return res.status(400).json({ error: 'Query is required.' });
     }
 
-    const { fetchGoogleResultsViaSerpDev } = require('./searchService');
+    const { fetchGoogleResultsViaSerpDev } = require('./searchSerpDev');
     const results = await fetchGoogleResultsViaSerpDev(query.trim());
 
     return res.json(results);
