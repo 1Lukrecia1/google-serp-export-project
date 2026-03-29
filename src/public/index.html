@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google SERP Export</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 16px; }
+    form { display: flex; gap: 12px; margin-bottom: 20px; }
+    input { flex: 1; padding: 10px; font-size: 16px; }
+    button { padding: 10px 14px; font-size: 16px; cursor: pointer; }
+    .hidden { display: none; }
+    .error { color: #b00020; margin-bottom: 16px; }
+    .result { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .meta { color: #666; font-size: 14px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Google 1. strana – organické výsledky</h1>
+  <p>Zadejte klíčové slovní spojení. Aplikace vrátí organické výsledky z první stránky a umožní je uložit jako JSON.</p>
+
+  <form id="search-form">
+    <input id="query" name="query" type="text" placeholder="neco co chcete vyhledat ;o" required />
+    <button type="submit">Hledat</button>
+    <button type="button" id="download-btn" class="hidden">Stáhnout JSON</button>
+  </form>
+
+  <div id="error" class="error"></div>
+  <div id="meta" class="meta"></div>
+  <div id="results"></div>
+
+  <script>
+    const form = document.getElementById('search-form');
+    const queryInput = document.getElementById('query');
+    const errorEl = document.getElementById('error');
+    const metaEl = document.getElementById('meta');
+    const resultsEl = document.getElementById('results');
+    const downloadBtn = document.getElementById('download-btn');
+
+    let lastPayload = null;
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorEl.textContent = '';
+      metaEl.textContent = '';
+      resultsEl.innerHTML = '';
+      downloadBtn.classList.add('hidden');
+      lastPayload = null;
+
+      try {
+        console.log('Sending search request for query:', queryInput.value);
+        const response = await fetch('/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: queryInput.value })
+        });
+
+        const payload = await response.json();
+        console.log('API response payload:', payload);
+        if (!response.ok) {
+          throw new Error(payload.error || 'Nepodařilo se načíst výsledky.');
+        }
+
+        lastPayload = payload;
+        metaEl.textContent = `Dotaz: ${payload.query} | Počet výsledků: ${payload.results.length}`;
+        console.log('Search results:', payload.results);
+        payload.results.forEach((item) => {
+          const article = document.createElement('article');
+          article.className = 'result';
+          article.innerHTML = `
+            <div><strong>${item.position}. ${item.title}</strong></div>
+            <div><a href="${item.link}" target="_blank" rel="noopener noreferrer">${item.link}</a></div>
+            <p>${item.snippet}</p>
+          `;
+          resultsEl.appendChild(article);
+        });
+
+        downloadBtn.classList.remove('hidden');
+      } catch (error) {
+        errorEl.textContent = error.message;
+      }
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      if (!lastPayload) return;
+
+      const blob = new Blob([JSON.stringify(lastPayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeQuery = lastPayload.query.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
+      a.href = url;
+      a.download = `${safeQuery || 'results'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
